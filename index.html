@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Share Your Business Challenge</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <section class="card" id="form-card">
+        <header class="card-header">
+          <span class="badge">2-Minute Quick Form</span>
+          <h1>Tell us about your business</h1>
+          <p class="subtitle">
+            Share the biggest bottleneck in your daily operations. We will reply
+            with practical ideas tailored to your business.
+          </p>
+        </header>
+
+        <form id="lead-form" novalidate>
+          <div class="field">
+            <label for="name">Your Name <span class="req">*</span></label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder="e.g. Rajesh Sharma"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="business"
+              >Business Name &amp; Type <span class="req">*</span></label
+            >
+            <input
+              type="text"
+              id="business"
+              name="business"
+              placeholder="e.g. Sharma Electronics — Retail &amp; Service"
+              required
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="city">City <span class="req">*</span></label>
+              <input
+                type="text"
+                id="city"
+                name="city"
+                placeholder="e.g. Jaipur"
+                autocomplete="address-level2"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="whatsapp"
+                >WhatsApp Number <span class="req">*</span></label
+              >
+              <input
+                type="tel"
+                id="whatsapp"
+                name="whatsapp"
+                placeholder="e.g. 9876543210"
+                inputmode="tel"
+                autocomplete="tel"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="problem"
+              >Biggest Problem Right Now <span class="req">*</span></label
+            >
+            <textarea
+              id="problem"
+              name="problem"
+              rows="4"
+              placeholder="e.g. Tracking pending customer payments, managing daily staff attendance, or follow-ups on WhatsApp..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="current_handling"
+              >How Do You Handle It Now?
+              <span class="opt">(Optional)</span></label
+            >
+            <textarea
+              id="current_handling"
+              name="current_handling"
+              rows="3"
+              placeholder="e.g. Excel sheets, registers, or manual WhatsApp messages"
+            ></textarea>
+          </div>
+
+          <p class="error-banner" id="error-banner" role="alert" hidden></p>
+
+          <button type="submit" class="btn-primary" id="submit-btn">
+            Submit Details
+          </button>
+
+          <p class="privacy-note">
+            Your details are private and will never be shared or spammed.
+          </p>
+        </form>
+      </section>
+
+      <section class="card thank-you-card" id="thank-you-card" hidden>
+        <div class="check-icon" aria-hidden="true">&#10003;</div>
+        <h2>Dhanyavaad! Details received.</h2>
+        <p>
+          Thank you for sharing your business challenge. We will review your
+          response and reach out on WhatsApp shortly.
+        </p>
+        <button type="button" class="btn-secondary" id="reset-btn">
+          Submit Another Response
+        </button>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
