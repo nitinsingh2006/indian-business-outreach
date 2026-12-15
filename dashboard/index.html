@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d4ed8" />
+    <title>Indian Business Leads</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --primary: #1d4ed8;
+        --primary-soft: #eff6ff;
+        --green: #16a34a;
+        --green-soft: #dcfce7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      .pin-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .pin-card {
+        width: 100%;
+        max-width: 360px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 22px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+
+      .pin-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+      }
+
+      .pin-card p {
+        margin: 0 0 18px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .pin-input {
+        width: 100%;
+        font: inherit;
+        font-size: 1.25rem;
+        letter-spacing: 0.25em;
+        text-align: center;
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 12px;
+      }
+
+      .pin-error {
+        color: #b91c1c;
+        font-size: 0.85rem;
+        margin: 0 0 12px;
+      }
+
+      .topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 18px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .topbar-inner {
+        max-width: 1000px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .title-group h1 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+
+      .title-group p {
+        margin: 2px 0 0;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn:hover {
+        background: #f8fafc;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: #1e40af;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 16px 16px 40px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .search-input {
+        flex: 1;
+        min-width: 200px;
+        font: inherit;
+        font-size: 0.95rem;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+
+      .filter-btn {
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .filter-btn.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      .lead-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .lead-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+
+      .lead-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .lead-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 0;
+      }
+
+      .lead-meta {
+        font-size: 0.86rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        color: #334155;
+      }
+
+      .pill-today {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .lead-section {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #f1f5f9;
+      }
+
+      .section-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 3px;
+      }
+
+      .section-text {
+        margin: 0;
+        font-size: 0.94rem;
+        white-space: pre-wrap;
+      }
+
+      .lead-footer {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .wa-btn {
+        background: #16a34a;
+        color: #fff;
+        border: none;
+        padding: 8px 13px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .wa-btn:hover {
+        background: #15803d;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px 18px;
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="pin-screen" id="pin-screen">
+      <form class="pin-card" id="pin-form">
+        <h2>Leads Dashboard</h2>
+        <p>Enter your private PIN to view customer leads.</p>
+        <input
+          type="password"
+          id="pin-input"
+          class="pin-input"
+          inputmode="numeric"
+          placeholder="••••••"
+          autocomplete="off"
+          required
+        />
+        <p class="pin-error" id="pin-error" hidden></p>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          id="pin-submit"
+          style="width: 100%; justify-content: center; padding: 11px"
+        >
+          Unlock
+        </button>
+      </form>
+    </section>
+
+    <div id="app-view" hidden>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="title-group">
+            <h1>Indian Business Leads</h1>
+            <p id="last-updated">Loading latest responses...</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="refresh-btn">Refresh</button>
+            <a
+              class="btn"
+              href="https://drive.google.com/open?id=1oSOqKE0dY1vy3YLEMTxKMeXj2s69Uj6Nfclmxz0CcgU"
+              target="_blank"
+              rel="noopener"
+              >Sheet</a
+            >
+            <button class="btn" id="lock-btn">Lock</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container">
+        <section class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Today's Leads</div>
+            <div class="stat-value" id="today-count">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Leads</div>
+            <div class="stat-value" id="total-count">-</div>
+          </div>
+        </section>
+
+        <section class="controls">
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search name, business, city, WhatsApp, problem..."
+          />
+          <button class="filter-btn active" id="filter-all">All Leads</button>
+          <button class="filter-btn" id="filter-today">Today Only</button>
+        </section>
+
+        <section class="lead-list" id="lead-list">
+          <div class="empty-state">Fetching leads from Google Sheets...</div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const BASE_API_URL =
+        "https://script.google.com/macros/s/AKfycbyCGjpiedH944iOzuKYxz2vJwg_Aqvvi01UEJPSsgNN_jy4-8uXxzW8yv42oy-dHiyjzg/exec";
+      const PIN_STORAGE_KEY = "ibl_dashboard_pin";
+
+      let allLeads = [];
+      let todayOnly = false;
+
+      const pinScreen = document.getElementById("pin-screen");
+      const appView = document.getElementById("app-view");
+      const pinForm = document.getElementById("pin-form");
+      const pinInput = document.getElementById("pin-input");
+      const pinError = document.getElementById("pin-error");
+      const pinSubmit = document.getElementById("pin-submit");
+
+      const leadListEl = document.getElementById("lead-list");
+      const todayCountEl = document.getElementById("today-count");
+      const totalCountEl = document.getElementById("total-count");
+      const lastUpdatedEl = document.getElementById("last-updated");
+      const searchInput = document.getElementById("search-input");
+      const filterAllBtn = document.getElementById("filter-all");
+      const filterTodayBtn = document.getElementById("filter-today");
+      const refreshBtn = document.getElementById("refresh-btn");
+      const lockBtn = document.getElementById("lock-btn");
+
+      function isToday(isoString) {
+        const d = new Date(isoString);
+        const now = new Date();
+        return (
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate()
+        );
+      }
+
+      function formatTime(isoString) {
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return isoString;
+        const timeStr = d.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        if (isToday(isoString)) return `Today, ${timeStr}`;
+        return (
+          d.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }) + `, ${timeStr}`
+        );
+      }
+
+      function toWhatsAppLink(raw) {
+        const digits = String(raw || "").replace(/\D/g, "");
+        if (digits.length === 10) return `https://wa.me/91${digits}`;
+        if (digits.length === 11 && digits.startsWith("0")) {
+          return `https://wa.me/91${digits.slice(1)}`;
+        }
+        return `https://wa.me/${digits}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderLeads() {
+        const query = searchInput.value.trim().toLowerCase();
+        const filtered = allLeads.filter((lead) => {
+          if (todayOnly && !isToday(lead.timestamp)) return false;
+          if (!query) return true;
+          const haystack = [
+            lead.name,
+            lead.business,
+            lead.city,
+            lead.whatsapp,
+            lead.problem,
+            lead.current_handling,
+          ]
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(query);
+        });
+
+        if (filtered.length === 0) {
+          leadListEl.innerHTML =
+            '<div class="empty-state">No matching leads found.</div>';
+          return;
+        }
+
+        leadListEl.innerHTML = filtered
+          .map((lead) => {
+            const todayBadge = isToday(lead.timestamp)
+              ? '<span class="pill pill-today">TODAY</span>'
+              : "";
+            const currentSection = lead.current_handling
+              ? `<div class="lead-section">
+                   <div class="section-label">How They Handle It Now</div>
+                   <p class="section-text">${escapeHtml(lead.current_handling)}</p>
+                 </div>`
+              : "";
+
+            return `
+              <article class="lead-card">
+                <div class="lead-header">
+                  <div>
+                    <h2 class="lead-title">${escapeHtml(lead.business)}</h2>
+                    <div class="lead-meta">Owner: <strong>${escapeHtml(
+                      lead.name
+                    )}</strong> &bull; ${escapeHtml(lead.city)}</div>
+                  </div>
+                  <div class="badges">
+                    ${todayBadge}
+                    <span class="pill">${escapeHtml(
+                      formatTime(lead.timestamp)
+                    )}</span>
+                  </div>
+                </div>
+
+                <div class="lead-section">
+                  <div class="section-label">Biggest Problem</div>
+                  <p class="section-text">${escapeHtml(lead.problem)}</p>
+                </div>
+
+                ${currentSection}
+
+                <div class="lead-footer">
+                  <span class="lead-meta">WhatsApp: <strong>${escapeHtml(
+                    lead.whatsapp
+                  )}</strong></span>
+                  <a class="wa-btn" href="${toWhatsAppLink(
+                    lead.whatsapp
+                  )}" target="_blank" rel="noopener">
+                    Chat on WhatsApp
+                  </a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function showLockScreen(errorMessage = "") {
+        localStorage.removeItem(PIN_STORAGE_KEY);
+        appView.hidden = true;
+        pinScreen.hidden = false;
+        pinInput.value = "";
+        if (errorMessage) {
+          pinError.textContent = errorMessage;
+          pinError.hidden = false;
+        } else {
+          pinError.hidden = true;
+        }
+      }
+
+      async function fetchLeads(pin) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Refreshing...";
+        pinSubmit.disabled = true;
+        pinSubmit.textContent = "Checking...";
+        pinError.hidden = true;
+
+        try {
+          const url = `${BASE_API_URL}?action=leads&pin=${encodeURIComponent(
+            pin
+          )}`;
+          const res = await fetch(url, { redirect: "follow" });
+          const data = await res.json();
+
+          if (data.status !== "success") {
+            showLockScreen(data.message || "Invalid PIN.");
+            return;
+          }
+
+          localStorage.setItem(PIN_STORAGE_KEY, pin);
+          pinScreen.hidden = true;
+          appView.hidden = false;
+
+          allLeads = data.leads || [];
+          totalCountEl.textContent = allLeads.length;
+          todayCountEl.textContent = allLeads.filter((l) =>
+            isToday(l.timestamp)
+          ).length;
+          lastUpdatedEl.textContent =
+            "Latest leads first • Synced at " +
+            new Date().toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          renderLeads();
+        } catch (err) {
+          if (appView.hidden) {
+            pinError.textContent = "Network error. Please try again.";
+            pinError.hidden = false;
+          } else {
+            leadListEl.innerHTML = `<div class="empty-state">Error: ${escapeHtml(
+              err.message
+            )}</div>`;
+          }
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Refresh";
+          pinSubmit.disabled = false;
+          pinSubmit.textContent = "Unlock";
+        }
+      }
+
+      pinForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pin = pinInput.value.trim();
+        if (!pin) return;
+        fetchLeads(pin);
+      });
+
+      lockBtn.addEventListener("click", () => showLockScreen());
+      searchInput.addEventListener("input", renderLeads);
+      filterAllBtn.addEventListener("click", () => {
+        todayOnly = false;
+        filterAllBtn.classList.add("active");
+        filterTodayBtn.classList.remove("active");
+        renderLeads();
+      });
+      filterTodayBtn.addEventListener("click", () => {
+        todayOnly = true;
+        filterTodayBtn.classList.add("active");
+        filterAllBtn.classList.remove("active");
+        renderLeads();
+      });
+      refreshBtn.addEventListener("click", () => {
+        const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+        if (savedPin) fetchLeads(savedPin);
+        else showLockScreen();
+      });
+
+      const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
+      if (savedPin) {
+        fetchLeads(savedPin);
+      }
+    </script>
+  </body>
+</html>
