@@ -1,13 +1,5 @@
 /**
- * Google Apps Script Web App to save lead form submissions to Google Sheets.
- *
- * Setup:
- * 1. Create a new Google Sheet.
- * 2. Go to Extensions > Apps Script.
- * 3. Paste this code into Code.gs and save.
- * 4. Click Deploy > New deployment > Select type: Web app.
- * 5. Set "Execute as": Me, "Who has access": Anyone.
- * 6. Deploy and copy the Web App URL into landing-page/script.js.
+ * Google Apps Script Web App to save and serve lead form submissions.
  */
 
 const SHEET_NAME = "Leads";
@@ -23,9 +15,51 @@ const HEADERS = [
 ];
 
 /**
- * Health check endpoint for GET requests.
+ * Health check or JSON leads feed (?action=leads).
+ * Returns leads sorted newest-first.
  */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === "leads") {
+    try {
+      const sheet = getOrCreateLeadsSheet();
+      const lastRow = sheet.getLastRow();
+      const leads = [];
+
+      if (lastRow > 1) {
+        const values = sheet
+          .getRange(2, 1, lastRow - 1, HEADERS.length)
+          .getValues();
+
+        for (let i = 0; i < values.length; i++) {
+          const row = values[i];
+          leads.push({
+            timestamp: row[0] instanceof Date ? row[0].toISOString() : String(row[0]),
+            name: String(row[1] || ""),
+            business: String(row[2] || ""),
+            city: String(row[3] || ""),
+            whatsapp: String(row[4] || ""),
+            problem: String(row[5] || ""),
+            current_handling: String(row[6] || ""),
+          });
+        }
+
+        // Ensure newest-first order regardless of how older rows were inserted
+        leads.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      }
+
+      return jsonResponse({
+        status: "success",
+        total: leads.length,
+        leads: leads,
+      });
+    } catch (err) {
+      return jsonResponse({
+        status: "error",
+        message: err.message || "Failed to read leads.",
+      });
+    }
+  }
+
   return jsonResponse({
     status: "ok",
     message: "Lead collection webhook is live.",
@@ -34,13 +68,12 @@ function doGet() {
 
 /**
  * Handles form submissions via POST.
- * Expects JSON body sent as text/plain (avoids CORS preflight) or form parameters.
+ * Inserts the new lead at row 2 so the latest lead is always at the top.
  */
 function doPost(e) {
   try {
     const data = parseRequestData(e);
 
-    // Basic server-side validation for required fields
     const requiredFields = ["name", "business", "city", "whatsapp", "problem"];
     for (const field of requiredFields) {
       if (!data[field] || String(data[field]).trim() === "") {
@@ -63,7 +96,9 @@ function doPost(e) {
       data.current_handling ? String(data.current_handling).trim() : "",
     ];
 
-    sheet.appendRow(row);
+    // Insert right below header (row 2) so latest entries appear on top
+    sheet.insertRowBefore(2);
+    sheet.getRange(2, 1, 1, row.length).setValues([row]);
 
     return jsonResponse({
       status: "success",
