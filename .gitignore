@@ -1,0 +1,5 @@
+email-tool/.env
+email-tool/sent_log.csv
+.DS_Store
+__pycache__/
+*.pyc
