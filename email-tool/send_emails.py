@@ -26,29 +26,62 @@ LEADS_FILE = BASE_DIR / "leads.csv"
 UNSUBSCRIBE_FILE = BASE_DIR / "unsubscribe.csv"
 LOG_FILE = BASE_DIR / "sent_log.csv"
 
-DAILY_LIMIT = 40
+DEFAULT_DAILY_LIMIT = 10
 MIN_DELAY_SEC = 60
 MAX_DELAY_SEC = 120
 
-SUBJECT_TEMPLATE = "{business_name} ke liye ek chhota sa sawaal"
+SUBJECT_TEMPLATE = "Brief Inquiry Regarding {business_name}"
 
-BODY_TEMPLATE = """Namaste {greeting},
+BODY_TEMPLATE = """Dear {greeting},
 
-Main {sender_name} bol raha hoon. Maine {business_name} ({city}) ke baare mein dekha aur ek quick sawaal poochna tha.
+I hope this message finds you well. My name is {sender_name}, and our team of software developers in Indore works with businesses in {city} to streamline {operations_focus}.
 
-Hum Indian businesses ko unke daily operations (jaise payment follow-ups, customer inquiries, aur manual register/Excel ka kaam) aasaan banane mein help kar rahe hain.
-
-Agar aapke paas 2 minute hain, toh kya aap yeh chhota sa form bhar sakte hain? Isse humein samajh aayega ki aapke business mein sabse bada challenge kya hai:
+We would value your perspective on any operational challenges {business_name} currently faces. If you have two minutes, please share your thoughts via this brief form:
 {form_link}
 
-Koi sales pitch nahi hai — sirf aapka feedback chahiye.
+Our team will personally review your submission and follow up with you.
 
-Dhanyavaad,
+Thank you very much for your time and consideration.
+
+Warm regards,
 {sender_name}
 
 ---
-Agar aap aage emails nahi chahte, toh bas "No" reply kar dijiye. Hum aapko list se hata denge.
+If you would prefer not to receive further emails, please reply 'No' and we will not contact you again.
 """
+
+BUSINESS_TYPE_FOCUS = (
+    (("dental", "clinic", "hospital", "medical", "health", "doctor"),
+     "patient scheduling, billing, and clinic records"),
+    (("ca ", "chartered", "account", "tax", "audit", "law", "legal", "advocate"),
+     "client documentation, compliance reminders, and billing workflows"),
+    (("coaching", "institute", "school", "academy", "college", "tuition"),
+     "student admissions, fee tracking, and parent communication"),
+    (("restaurant", "cafe", "bakery", "sweets", "food", "hotel", "catering"),
+     "order management, billing, and customer engagement"),
+    (("retail", "store", "shop", "electronics", "hardware", "mart", "traders"),
+     "inventory tracking, billing, and customer follow-ups"),
+    (("real estate", "property", "builders", "realty", "housing"),
+     "client inquiries, site visit scheduling, and follow-ups"),
+    (("gym", "fitness", "yoga", "wellness", "studio"),
+     "membership renewals, attendance, and member communication"),
+    (("startup", "tech", "software", "agency", "consult", "digital"),
+     "client onboarding, project tracking, and operational workflows"),
+)
+DEFAULT_OPERATIONS_FOCUS = "billing, customer follow-ups, and inventory workflows"
+
+
+def infer_operations_focus(lead: dict) -> str:
+    """Return a formal operations phrase tailored to the business type."""
+    haystack = " ".join([
+        (lead.get("business_type") or ""),
+        (lead.get("keyword") or ""),
+        (lead.get("business_name") or ""),
+    ]).lower()
+    for keywords, focus in BUSINESS_TYPE_FOCUS:
+        if any(kw in haystack for kw in keywords):
+            return focus
+    return DEFAULT_OPERATIONS_FOCUS
 
 
 def load_env(path: Path) -> dict:
@@ -120,13 +153,14 @@ def build_message(
     lead: dict,
     form_link: str,
 ) -> EmailMessage:
-    """Create a personalized Hinglish EmailMessage for a lead."""
-    business_name = (lead.get("business_name") or "").strip() or "aapke business"
+    """Create a personalized formal English EmailMessage for a lead."""
+    business_name = (lead.get("business_name") or "").strip() or "your business"
     owner_name = (lead.get("owner_name") or "").strip()
     city = (lead.get("city") or "").strip() or "India"
     recipient_email = (lead.get("email") or "").strip()
 
-    greeting = f"{owner_name} ji" if owner_name else "Sir/Ma'am"
+    greeting = owner_name if owner_name else f"{business_name} team"
+    operations_focus = infer_operations_focus(lead)
 
     msg = EmailMessage()
     msg["From"] = f"{sender_name} <{sender_email}>"
@@ -138,6 +172,7 @@ def build_message(
             sender_name=sender_name,
             business_name=business_name,
             city=city,
+            operations_focus=operations_focus,
             form_link=form_link,
         )
     )
@@ -152,12 +187,28 @@ def load_leads(leads_path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def get_daily_limit(env: dict) -> int:
+    """Resolve DAILY_LIMIT from .env or environment, defaulting to 10."""
+    raw = env.get("DAILY_LIMIT") or os.getenv("DAILY_LIMIT", "")
+    try:
+        val = int(raw)
+        return val if val > 0 else DEFAULT_DAILY_LIMIT
+    except (ValueError, TypeError):
+        return DEFAULT_DAILY_LIMIT
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Send cold outreach emails via Gmail SMTP.")
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Preview emails without sending or waiting between sends.",
+    )
+    parser.add_argument(
+        "--test-to",
+        nargs="+",
+        metavar="EMAIL",
+        help="Send test emails to specific addresses instead of reading leads.csv.",
     )
     args = parser.parse_args()
 
@@ -166,6 +217,7 @@ def main() -> None:
     gmail_password = env.get("GMAIL_APP_PASSWORD") or os.getenv("GMAIL_APP_PASSWORD", "")
     form_link = env.get("FORM_LINK") or os.getenv("FORM_LINK", "")
     sender_name = env.get("SENDER_NAME") or os.getenv("SENDER_NAME", "Nitin")
+    daily_limit = get_daily_limit(env)
 
     if not args.dry_run and (not gmail_email or not gmail_password or not form_link):
         raise SystemExit(
@@ -177,39 +229,52 @@ def main() -> None:
 
     today_str = datetime.now().strftime("%Y-%m-%d")
     sent_today = count_sent_today(LOG_FILE, today_str)
-    remaining_quota = max(0, DAILY_LIMIT - sent_today)
+    remaining_quota = max(0, daily_limit - sent_today)
 
-    if remaining_quota == 0:
-        print(f"Daily limit of {DAILY_LIMIT} emails already reached for {today_str}.")
-        return
+    if args.test_to:
+        to_send = [
+            {
+                "business_name": f"Test Business {i}",
+                "owner_name": "",
+                "email": addr.strip(),
+                "city": "Indore",
+                "business_type": "startup",
+            }
+            for i, addr in enumerate(args.test_to, start=1)
+            if addr.strip()
+        ]
+    else:
+        if remaining_quota == 0:
+            print(f"Daily limit of {daily_limit} emails already reached for {today_str}.")
+            return
 
-    unsubscribed = load_email_set(UNSUBSCRIBE_FILE)
-    already_sent = load_email_set(LOG_FILE, status_filter="SENT")
-    leads = load_leads(LEADS_FILE)
+        unsubscribed = load_email_set(UNSUBSCRIBE_FILE)
+        already_sent = load_email_set(LOG_FILE, status_filter="SENT")
+        leads = load_leads(LEADS_FILE)
 
-    # Filter eligible leads before opening SMTP connection
-    queue = []
-    for lead in leads:
-        email = (lead.get("email") or "").strip().lower()
-        if not email:
-            continue
-        if email in unsubscribed:
-            print(f"[SKIP - Unsubscribed] {email}")
-            continue
-        if email in already_sent:
-            print(f"[SKIP - Already Sent] {email}")
-            continue
-        queue.append(lead)
+        # Filter eligible leads before opening SMTP connection
+        queue = []
+        for lead in leads:
+            email = (lead.get("email") or "").strip().lower()
+            if not email:
+                continue
+            if email in unsubscribed:
+                print(f"[SKIP - Unsubscribed] {email}")
+                continue
+            if email in already_sent:
+                print(f"[SKIP - Already Sent] {email}")
+                continue
+            queue.append(lead)
 
-    to_send = queue[:remaining_quota]
-    if not to_send:
-        print("No new leads to email.")
-        return
+        to_send = queue[:remaining_quota]
+        if not to_send:
+            print("No new leads to email.")
+            return
 
-    print(
-        f"Sending {len(to_send)} email(s) today "
-        f"(sent earlier today: {sent_today}/{DAILY_LIMIT})."
-    )
+        print(
+            f"Sending {len(to_send)} email(s) today "
+            f"(sent earlier today: {sent_today}/{daily_limit})."
+        )
 
     if args.dry_run:
         for idx, lead in enumerate(to_send, start=1):

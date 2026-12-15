@@ -1,0 +1,55 @@
+name: Daily Indian Business Outreach
+
+on:
+  schedule:
+    # 10:00 AM IST (UTC+5:30) = 04:30 UTC daily
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  outreach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore outreach state (leads, sent_log, whatsapp_view, summary)
+        uses: actions/cache@v4
+        with:
+          path: |
+            email-tool/leads.csv
+            email-tool/sent_log.csv
+            email-tool/whatsapp_view.html
+            daily_summary_log.csv
+          key: outreach-state-${{ github.run_id }}
+          restore-keys: |
+            outreach-state-
+
+      - name: Run daily outreach automation
+        env:
+          GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SENDER_NAME: ${{ secrets.SENDER_NAME }}
+          FORM_LINK: ${{ secrets.FORM_LINK }}
+          DAILY_LIMIT: ${{ secrets.DAILY_LIMIT }}
+        run: |
+          python3 email-tool/daily_automation.py
+
+      - name: Upload WhatsApp view and logs as artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outreach-output-${{ github.run_id }}
+          path: |
+            email-tool/whatsapp_view.html
+            email-tool/sent_log.csv
+            daily_summary_log.csv
+          if-no-files-found: ignore
+          retention-days: 14
