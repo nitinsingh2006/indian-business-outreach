@@ -1,4 +1,4 @@
-business_name,owner_name,email,city
-Sharma Electronics,Rajesh Sharma,rajesh@example.com,Jaipur
-Patel Hardware Store,Amit Patel,amit@example.com,Ahmedabad
-Gupta Sweets & Bakery,Neha Gupta,neha@example.com,Lucknow
+business_name,owner_name,email,phone,city
+Sharma Electronics,Rajesh Sharma,rajesh@example.com,+919876543210,Jaipur
+Patel Hardware Store,Amit Patel,amit@example.com,+919822011223,Ahmedabad
+Gupta Sweets & Bakery,Neha Gupta,neha@example.com,+919911223344,Lucknow
