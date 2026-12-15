@@ -1,5 +1,6 @@
 email-tool/.env
 email-tool/sent_log.csv
+google-apps-script/Secrets.gs
 .DS_Store
 __pycache__/
 *.pyc

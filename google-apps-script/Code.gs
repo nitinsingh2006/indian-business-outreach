@@ -21,6 +21,16 @@ const HEADERS = [
 function doGet(e) {
   if (e && e.parameter && e.parameter.action === "leads") {
     try {
+      if (
+        typeof DASHBOARD_PIN === "undefined" ||
+        String(e.parameter.pin || "") !== DASHBOARD_PIN
+      ) {
+        return jsonResponse({
+          status: "error",
+          message: "Invalid PIN.",
+        });
+      }
+
       const sheet = getOrCreateLeadsSheet();
       const lastRow = sheet.getLastRow();
       const leads = [];
